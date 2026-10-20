@@ -177,6 +177,22 @@ in
       fi
     '';
 
+    # CodeGraph (code knowledge graph + MCP server for Claude Code) is installed
+    # as a global npm package rather than from nixpkgs: the unstable.codegraph
+    # build segfaults on start. The npm package bundles its own runtime, so
+    # there is no native build. It is installed only when missing, which keeps
+    # activation fast and offline-friendly; update it with `codegraph upgrade`.
+    # A failed install (e.g. no network) only warns instead of aborting the
+    # activation. Wiring it into agents is left to `codegraph install`.
+    home.activation.installCodegraph = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      export PATH="${pkgs.nodejs_24}/bin:$PATH"
+      export NPM_CONFIG_PREFIX="${npmPrefix}"
+      if [ ! -x "${npmPrefix}/bin/codegraph" ]; then
+        run npm install --global @colbymchenry/codegraph \
+          || warnEcho "Installing CodeGraph via npm failed; re-run the activation to retry."
+      fi
+    '';
+
     # Pull the shared Nono base profile. The activation PATH is minimal, so add
     # nono explicitly rather than relying on the login shell.
     home.activation.pullNonoProfiles = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
