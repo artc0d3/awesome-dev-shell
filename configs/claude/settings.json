@@ -7,10 +7,16 @@
       }
     }
   },
+  "enabledPlugins": {
+    "skill-creator@claude-plugins-official": true,
+    "nono@nolabs-ai": true
+  },
   "effortLevel": "medium",
   "autoUpdatesChannel": "latest",
+  "skipDangerousModePermissionPrompt": true,
   "statusLine": {
     "type": "command",
     "command": "$HOME/.claude/statusline.sh"
-  }
+  },
+  "theme": "dark"
 }
