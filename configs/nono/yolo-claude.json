@@ -39,9 +39,6 @@
       "~/.local/share/mise",
       "~/.local/state/mise"
     ],
-    "deny": [
-      "$NONO_CONFIG/profiles/yolo-claude.json"
-    ],
     "suppress_save_prompt": [
       "/"
     ]
