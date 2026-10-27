@@ -101,6 +101,11 @@ in
       # Set globally, not just for yoloclaude, so sandboxed and unsandboxed
       # sessions share the same state.
       CLAUDE_CONFIG_DIR = claudeConfigDir;
+      # The nixpkgs wrapper defaults this to "system" (OS trust store only),
+      # which breaks TLS validation in environments where the system store is
+      # incomplete. Trust the bundled CA set as well. The wrapper uses
+      # --set-default, so this session variable takes precedence.
+      CLAUDE_CODE_CERT_STORE = "bundled,system";
     };
 
     home.sessionPath = [ "${npmPrefix}/bin" ];
