@@ -83,6 +83,7 @@ in
       # `nix flake update nixpkgs-unstable`.
       unstable.claude-code
       unstable.nono
+      unstable.opencode
       nodejs_24
       rtk
       yoloClaude
