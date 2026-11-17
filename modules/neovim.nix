@@ -27,7 +27,9 @@ in
 
       # Treesitter and tools to compile the parsers on the fly.
       tree-sitter
-      gcc
+      # Native `cc` per platform (clang on macOS, gcc on Linux). Plain `gcc` would clash
+      # with stdenv.cc from dev-tools on macOS: both ship bin/c++ and buildEnv rejects it.
+      stdenv.cc
       gnumake
 
       # Snacks dependencies.
