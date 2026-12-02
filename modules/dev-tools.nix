@@ -8,12 +8,6 @@
 let
   cfg = config.ads.dev-tools;
   lazygitConfig = config.lib.file.mkOutOfStoreSymlink "${config.ads.dotfilesRoot}/configs/lazygit/config.yml";
-
-  # Pinned Rust toolchain. The channel's default `rustc`/`cargo` is older (1.95 on
-  # nixos-26.05), but tools installed with `cargo install` (e.g. worktrunk) often require
-  # a recent compiler. cargo and rustc are taken from the same set so they stay in sync.
-  # Bump the suffix when a newer `rustPackages_1_XX` lands in the channel.
-  rust = pkgs.rustPackages_1_98;
 in
 {
   options.ads.dev-tools = {
@@ -22,12 +16,6 @@ in
 
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
-      # Rust toolchain, mainly for `cargo install`-ing CLI tools that nixpkgs lacks or
-      # lags on. Binaries land in ~/.cargo/bin (added to PATH below). cargo needs rustc
-      # to build anything, and a C linker (`cc`) to link it, hence stdenv.cc.
-      rust.cargo
-      rust.rustc
-      stdenv.cc
       cloc
       dos2unix
       gh
@@ -50,41 +38,13 @@ in
       run mise use --global nodejs@26
     '';
 
-    home.sessionPath = [ "$HOME/.cargo/bin" ];
-
-    # Install worktrunk (`wt`, a Git worktree manager) via cargo.
-    #
-    # Imperative on purpose: nixpkgs' worktrunk lags upstream by many releases, and the
-    # tool moves fast. Installed only when missing, so activation stays offline and quick
-    # on subsequent switches; upgrade with `cargo install worktrunk`. A failed build
-    # (e.g. no network) is reported but does not abort the rest of the activation.
-    home.activation.installWorktrunk = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ ! -x "${config.home.homeDirectory}/.cargo/bin/wt" ]; then
-        export PATH="${
-          lib.makeBinPath [
-            rust.cargo
-            rust.rustc
-            pkgs.stdenv.cc
-            pkgs.git
-          ]
-        }:$PATH"
-        run cargo install --locked worktrunk \
-          || echo "Warning: 'cargo install worktrunk' failed; run it manually later." >&2
-      fi
-    '';
-
-    # Put ~/.cargo/bin on PATH in .zshrc as well. home.sessionPath (above) only lands in
-    # hm-session-vars.sh, which is sourced once per login session and guarded against
-    # re-sourcing, so shells inheriting an older environment (e.g. tmux started before
-    # a switch) would miss it. Skipped if already present, to avoid duplicate entries.
-    #
-    # Worktrunk's shell integration follows, which lets `wt switch` change the shell's
-    # working directory. Guarded because wt is installed by the activation step above,
-    # not by Nix; it relies on the PATH entry, so it must come after it.
-    programs.zsh.initContent = ''
-      [[ ":$PATH:" == *":$HOME/.cargo/bin:"* ]] || export PATH="$HOME/.cargo/bin:$PATH"
-      command -v wt >/dev/null && eval "$(wt config shell init zsh)"
-    '';
+    # Worktrunk (`wt`, a Git worktree manager). The `programs.worktrunk` module and
+    # package come from upstream's flake (see the `worktrunk` input in flake.nix).
+    # The zsh integration lets `wt switch` change the shell's working directory.
+    programs.worktrunk = {
+      enable = true;
+      enableZshIntegration = true;
+    };
 
     # Linked out-of-store (to the repo working tree) so it can be edited live and
     # committed without a redeploy. See modules/dotfiles.nix.

@@ -16,6 +16,17 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Worktrunk (`wt`, a Git worktree manager), built from upstream's own flake.
+    # nixpkgs' worktrunk lags upstream by many releases and the tool moves fast.
+    # Its homeModules.default declares `programs.worktrunk` and points the package
+    # at this flake's build. It compiles with its own Rust toolchain (rust-overlay),
+    # so it follows nixpkgs-unstable — the channel it pins upstream — rather than
+    # pulling in a third nixpkgs. Upgrade with `nix flake update worktrunk`.
+    worktrunk = {
+      url = "github:max-sixty/worktrunk";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
 
   outputs =
@@ -23,6 +34,7 @@
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
+      worktrunk,
       ...
     }:
     let
@@ -53,7 +65,11 @@
         home-manager.lib.homeManagerConfiguration {
           pkgs = mkPkgs system;
           extraSpecialArgs = { inherit username; };
-          modules = [ ./home.nix ] ++ extraModules;
+          modules = [
+            ./home.nix
+            worktrunk.homeModules.default
+          ]
+          ++ extraModules;
         };
     in
     {
