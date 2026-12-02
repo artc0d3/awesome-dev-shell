@@ -36,6 +36,7 @@
       "~/.colima/default",
       "~/.config/gh",
       "~/.gradle",
+      "~/.m2",
       "~/.npm-global",
       "~/.local/share/mise",
       "~/.local/state/mise"
